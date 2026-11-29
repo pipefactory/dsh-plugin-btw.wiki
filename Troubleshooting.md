@@ -20,9 +20,22 @@
 - 浏览器半：直接刷新页面即可。
 - 确认版本：`done` 帧里的 `version` 是 Host 半常量；或 `POST /api/btw.ask` 带 `{"meta": true}` 看 `version`。
 
+## 随问用的不是我刚选的模型
+
+1. 先看页眉齿轮的悬停提示：`随问默认：跟随会话` 表示用会话当前选择；`随问默认：provider / model · effort` 表示被 btw 全局默认覆盖。齿轮右上角有圆点即后者。
+2. 设置是**全局**的：在另一个会话或标签页里设过，也会影响这里。打开齿轮选「跟随会话」可清除。
+3. `/model` 切换后即使还没发普通消息，0.5.0 也会按 `modelSelection` 投影解析；如果仍是旧模型，确认 Host 半确实是 0.5.0（`meta:true` 的 `version`）并已重启。
+4. 设置文件损坏会静默回退到跟随；检查 `%DSH_HOME%/storages/btw/settings.json` 是否是合法 JSON（BOM 已兼容）。
+
+## 模型/思考强度不可用
+
+- 模型失效：`/api/btw.ask` 返回 400 `MODEL_UNAVAILABLE`，卡片不显示模型胶囊，页脚多一个「设置」；点它重选模型或改回跟随。
+- 强度失效：返回 400 `EFFORT_UNAVAILABLE`；如果强度是“降级可用”的场景（请求值不在列表），Host 会改用模型 `defaultEffort` 并在卡片里显示一行 warning，不阻断回答。
+- 请求体只给 `provider` 或只给 `model` → 400 `MODEL_ROUTE_INCOMPLETE`。
+
 ## 长会话被网关拒（`side_request_payload_too_large` / `CONTEXT_WINDOW_EXCEEDED`）
 
-随问不经过压缩管线，网关按模型**基础窗口**校验整个 payload。0.4.26 起 `MAX_CONTEXT_TOKENS = 190000` 硬压上限、`ESTIMATE_SAFETY = 1.3`，长会话只带最近的、装得下的那段。若仍被拒，先看 `meta: true` 返回的 `estimatedTokens` 与 `budget`，再考虑调参（`maxTokens` / 换更小模型）。
+随问不经过压缩管线，网关按模型**基础窗口**校验整个 payload。0.5.0 起预算按**目标模型**的 `contextWindow` 计算，同时保留 `MAX_CONTEXT_TOKENS = 190000` 硬上限、`ESTIMATE_SAFETY = 1.3`。若仍被拒，先看 `meta: true` 返回的 `estimatedTokens` 与 `budget`，再考虑调参（`maxTokens` / 换更小模型）。
 
 ## 卡片打开了但没有答案 / 答案被截断
 
@@ -46,3 +59,5 @@
 ## 记录去哪了
 
 `%DSH_HOME%/storages/btw/<sessionId>.jsonl`（`DSH_HOME` 缺省 `~/.dsh`）。与 profile 无关；卸载插件不会删；想清空就删这个目录。
+
+随问默认模型设置在同目录的 `settings.json`；删掉它即回到「跟随会话」。
