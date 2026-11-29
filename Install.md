@@ -49,7 +49,13 @@ dsh plugin --profile web add "git+ssh://git@github.com/pipefactory/dsh-plugin-bt
 
 ## 手动路线（插件管理器装不了时）
 
-1. 把 `dsh-plugin-btw/` 整个放进 `<profile>/node_modules/`（即 `<profile>/node_modules/dsh-plugin-btw/package.json` 存在）。
+1. 把整个 checkout 放进 `<profile>/node_modules/`，并**把目录名落成 `dsh-plugin-btw`**（即 `<profile>/node_modules/dsh-plugin-btw/package.json` 存在）：
+
+   ```powershell
+   Copy-Item -Recurse <checkout> "$env:USERPROFILE\.dsh\profiles\web\node_modules\dsh-plugin-btw"
+   ```
+
+   `<checkout>` 是这份代码所在目录（本工作区里是 `D:\my-playground\dsh-plugin-btw\codebase`）。命令里显式写了目标名，源目录叫什么都不会装成 `codebase`。
 2. 在 `<profile>/cordis.patch.yml` 末尾顶格追加：
 
    ```yaml
