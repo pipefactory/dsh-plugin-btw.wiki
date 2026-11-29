@@ -48,6 +48,36 @@
 - 导出路径依赖 `%TEMP%` 可写；同一条随问的写入按路径串行排队，连点会排队而不是并发。
 - 附件挂到输入框用的是 `conversation.createDrafts` + `addAttachments`，重复点会替换旧卡，输入框里始终只有一张。
 
+## 挂上附件后回车，附件没跟着走
+
+0.6.0 起附件只走胶囊：`/` 菜单选「随问」，把问题写在胶囊后面，附件留在输入框里，回车时一起提交。
+
+- **直敲 `/btw 问题`**：宿主只把行文本和「附件个数」交给插件，插件按契约**拒绝**并提示从 `/` 菜单进入。草稿与附件都还在输入框里，重新走一次胶囊即可。
+- **胶囊里问题为空**：会提示「先写问题，附件已保留」，回车不会发出任何请求。
+- **附件被宿主拒绝**：claim 没声明 `attachments: true` 时宿主在事务前就拦下（旧客户端会这样）；确认 Host 半是 0.6.0（`meta: true` 的 `version`）。
+- **输入框里只有一张附件卡**：宿主按会话维护草稿附件，重复挂会替换而不是累加。
+
+## 带附件的随问报 400（附件没有随本次随问发送）
+
+路由在**开流之前**校验，任何一条不通过就整批不发，`error` 是逐行人话，`details` 是错误码数组：
+
+| code | 含义 |
+|---|---|
+| `ATTACHMENTS_UNSUPPORTED` | 部署没有附件服务，或附件后端不是本地库（`readFileStream` 不可用） |
+| `ATTACHMENT_TOO_MANY` | 附件超过 20 个，或文件超过 10 个 |
+| `ATTACHMENT_IMAGE_TYPE` / `ATTACHMENT_IMAGE_TOO_LARGE` / `ATTACHMENT_IMAGES_TOO_LARGE` | 图片不是 png/jpeg/webp/gif、单张或合计超过宿主 `imageLimits` |
+| `MODEL_NO_IMAGE_INPUT` | 目标模型的 `inputModalities` 不含 `image`；换视觉模型，或去掉图片。预检在 `saveImages` 之前，图片不会写进附件库 |
+| `ATTACHMENT_NOT_STAGED` | 文件回执不在本会话的暂存区（刷新过页面、换过标签页、或客户端没等上传完就提交） |
+| `ATTACHMENT_FILE_TOO_LARGE` / `ATTACHMENT_TEXT_TOO_LARGE` / `ATTACHMENT_EMPTY` | 单文件超过 8 MiB、正文超过 60,000 字符/份或 200,000 字符合计、文件是空的 |
+| `ATTACHMENT_UNSUPPORTED_FILE` / `ATTACHMENT_NOT_UTF8` | PDF/Office/压缩包等二进制，或不是合法 UTF-8 文本 |
+| `TEXT_BUDGET_EXCEEDED` | 附件正文占满了整个上下文预算，历史已经裁到 0 仍装不下；换更小的附件或换窗口更大的模型 |
+
+附件可能已经落在宿主附件库里（内容寻址、没有删除/GC 接口），但**不会**进 jsonl：记录里只有名称/类型/大小/尺寸摘要。
+
+## 带附件的失败随问，点「重试」为什么没直接重发
+
+附件在第一次提交成功时就被宿主释放了，记录里只有摘要，没有字节。所以带附件的「重试」是把原问题写回输入框、重新挂上胶囊，让你决定重挂哪些附件；输入框里已有别的草稿时不会覆盖，先清空再重试。刷新页面后那个胶囊会回落成字面 `/随问 问题`（`btw` 没有 `matchClaim`），问题文字仍在，重新挂附件即可。
+
 ## 复制按钮显示红色 ✕
 
 `navigator.clipboard.writeText` 被拒（非安全上下文 / 无用户激活 / 权限策略）后会降级 `document.execCommand('copy')`；两条都失败才显示 ✕ 并读屏播报「复制失败」。用 `http://127.0.0.1` 或 `https` 访问可回到主路径。
