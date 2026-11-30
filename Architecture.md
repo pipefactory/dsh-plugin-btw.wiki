@@ -2,7 +2,7 @@
 
 两个半包：**Host 半**跑在 DSH 宿主里，**浏览器半**随插件下发到 Web GUI。两边只通过七条自建 HTTP 路由通信，不依赖上游包的私有接口。
 
-> 实现细节（含每一条修复的来龙去脉）在仓库 README 的 [`实现结构`](https://github.com/pipefactory/dsh-plugin-btw/blob/main/README.md#实现结构) 一节；本页是索引与形状。
+> 读者向的用法、卡片与数据说明在仓库 [README](https://github.com/pipefactory/dsh-plugin-btw/blob/main/README.md)；本页是架构索引与形状。
 
 ## 目录与职责
 
@@ -79,4 +79,4 @@
 
 ## 兼容性
 
-见 [兼容矩阵](https://github.com/pipefactory/dsh-plugin-btw/blob/main/docs/compatibility.md) 与 [Releases](Releases)。
+安装基线见 [Install](Install)，版本差异见 [Releases](Releases)。

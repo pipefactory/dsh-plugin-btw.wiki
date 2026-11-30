@@ -2,7 +2,7 @@
 
 在输入框里用 `/btw 问题` 旁问一句，答案在浮层卡片里流式出现——**不进对话，也不进会话日志**。每次交换落到 `%DSH_HOME%/storages/btw/<sessionId>.jsonl`，卡片把同一会话的交换排成矩阵，可以标段尾，也可以把任意一条写成临时 markdown 挂回输入框。
 
-- 版本：0.4.26（源码尚未入库，当前 GitHub 仓库为占位）
+- 版本：0.6.0（tag `v0.6.0`，GitHub Release 已发布；安装见 [Install](Install)）
 - 平台：仅 DSH Web GUI（`dsh.client.platform = "web"`）
 
 ## 一屏能力
@@ -25,7 +25,7 @@
 
 ## 导航
 
-- [Install](Install) — 两步安装与四条校验
+- [Install](Install) — 两步安装与五条校验
 - [Architecture](Architecture) — 两个半包、四条路由、存储格式
 - [Troubleshooting](Troubleshooting) — 排障清单
 - [Releases](Releases) — 版本线与发版记录

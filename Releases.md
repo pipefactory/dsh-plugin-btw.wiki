@@ -30,4 +30,4 @@
 
 ## 兼容性
 
-安装基线：DSH `0.2.2-rc.5`、Node `26.4.0`、Web GUI。完整矩阵见 [兼容矩阵](https://github.com/pipefactory/dsh-plugin-btw/blob/main/docs/compatibility.md)；`docs/` 尚未入库前，以运营仓库本地版本为准。
+安装基线：DSH `0.2.2-rc.5`、Node `24.12.0`、Web GUI。每个版本的兼容性、验证清单与回滚写在对应 release note（运营仓库 `releases/<X.Y.Z>.md`，随 tag 维护）；本页只做索引。
