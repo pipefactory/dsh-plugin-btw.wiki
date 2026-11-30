@@ -13,7 +13,7 @@
 | 0.5.0 | 2026-11-29 | minor | 随问可单独选模型与思考强度（齿轮菜单、全局默认、warning） |
 | — | — | — | 尚无更早的正式条目 |
 
-> 说明：源码 v0.4.26 只存在于运营工作区的只读快照中；v0.5.0 是首个入库版本（tag 已推送）。v0.6.0 已通过 PR #10 合并（merge `6bd93bb2`）并推送 tag `v0.6.0`；GitHub Release 页面已创建（非 draft）。v0.6.1 已通过 PR #14 合并（merge `def0dfd5`）、推送 tag `v0.6.1` 并创建 Release。v0.7.0 已通过 PR #16 合并（merge `33c324a`）、推送 tag `v0.7.0`、创建 Release，并发布到 npm（首次发布经 npm staged publishing 批准，`0.0.0-stage` 是 npm 的占位版本）；但 0.7.0 有客户端模块 id 回归，`/` 菜单没有「随问」。v0.7.1 已通过 PR #21 合并（merge `dad4afb3`）、推送 tag `v0.7.1`、创建 Release，修复该回归。
+> 说明：源码 v0.4.26 只存在于运营工作区的只读快照中；v0.5.0 是首个入库版本（tag 已推送）。v0.6.0 已通过 PR #10 合并（merge `6bd93bb2`）并推送 tag `v0.6.0`；GitHub Release 页面已创建（非 draft）。v0.6.1 已通过 PR #14 合并（merge `def0dfd5`）、推送 tag `v0.6.1` 并创建 Release。v0.7.0 已通过 PR #16 合并（merge `33c324a`）、推送 tag `v0.7.0`、创建 Release，并发布到 npm（首次发布经 npm staged publishing 批准，`0.0.0-stage` 是 npm 的占位版本）；但 0.7.0 有客户端模块 id 回归，`/` 菜单没有「随问」。v0.7.1 已通过 PR #21 合并（merge `dad4afb3`）、推送 tag `v0.7.1`、创建 Release，发布到 npm（`latest` = 0.7.1）；已在本机用插件页从 0.7.0 更新到 0.7.1，菜单恢复。
 
 ## 发版规则
 
