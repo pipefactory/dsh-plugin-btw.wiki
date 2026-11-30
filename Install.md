@@ -1,22 +1,23 @@
 # 安装
 
-插件是纯 JS 包，**没有 npm 依赖，不需要编译**。完整版以仓库根目录 [`INSTALL.md`](https://github.com/pipefactory/dsh-plugin-btw/blob/main/INSTALL.md) 为准；本页是读者版速查。
+插件是纯 JS 包，**没有 npm 依赖，不需要编译**。完整版以仓库里的 [`INSTALL.md`](https://github.com/pipefactory/dsh-plugin-btw/blob/main/INSTALL.md) 为准；本页是读者版速查。
 
 ## 前置
 
 - 已装好 DSH（`dsh` 0.2.2-rc.5 验证过），知道 profile 名（常见 `web`），profile 目录在 `~/.dsh/profiles/<profile>/`（Windows：`%USERPROFILE%\.dsh\profiles\<profile>\`）。
-- 仓库已公开：`https://github.com/pipefactory/dsh-plugin-btw`，可匿名 HTTPS 读取；包仍是 `private`、没上 npm 注册表，所以只写包名装不到；交给插件管理器的是**本地绝对路径**或 **Git 地址**。
-- 路径安装不需要联网。
+- 包已发布到 npm 公共注册表：`@pipefactory/dsh-plugin-btw`（public，`npm view @pipefactory/dsh-plugin-btw version` 可查）。
+- 改代码就用本地绝对路径装（软链，改完即生效）；Git 地址只用于装未发布的提交。
+- npm 安装需要联网；本地路径安装不需要。
 
-## 一条命令装
+## 一条命令装（npm，推荐）
 
 ```powershell
-dsh plugin --profile web add D:\path\to\dsh-plugin-btw\codebase
+dsh plugin --profile web add @pipefactory/dsh-plugin-btw
 ```
 
-跑完不用再手改 `<profile>/cordis.patch.yml`。这一步做了三件事：profile 的 `dependencies` 多一行 `"dsh-plugin-btw": "link:D:/…/codebase"`；`dsh.profile.bundles` 自动多一项 `dsh-plugin-btw`；宿主挂载该 bundle 时读包自带的 `cordis.patch.yml`，于是 `id: btw` 只有一处。
+跑完不用再手改 `<profile>/cordis.patch.yml`。这一步做了三件事：profile 的 `dependencies` 多一行 `"@pipefactory/dsh-plugin-btw": "^0.7.0"`；`dsh.profile.bundles` 自动多一项 `@pipefactory/dsh-plugin-btw`；宿主挂载该 bundle 时读包自带的 `cordis.patch.yml`，于是 `id: btw` 只有一处。
 
-路径必须写绝对路径（相对路径会被拒：`plugin-manager: a local path must be absolute`）。也可以写成显式软链 `add "link:D:/path/to/dsh-plugin-btw/codebase"`，两种等价；重复执行是幂等的，若上一次用另一种写法装过，pnpm 会提示 `Replaced … from a different source`，可以忽略。
+想固定版本就加 `@`：`add @pipefactory/dsh-plugin-btw@0.7.0`——定版依赖仍是 registry spec，照样能被插件页更新。
 
 核对：
 
@@ -24,13 +25,35 @@ dsh plugin --profile web add D:\path\to\dsh-plugin-btw\codebase
 dsh --profile web --dump-config | Select-String -Context 1 'id: btw'
 ```
 
-看到 `# == dsh-plugin-btw` / `- id: btw` 就行。
+看到 `# == @pipefactory/dsh-plugin-btw` / `- id: btw` 就行。
 
 ### 生效
 
 重启 DSH（`dsh web`），或触发 profile patch 重载；然后**刷新浏览器页面**——浏览器半随插件下发，不刷新看不到新代码。
 
-## 用 Git 地址装（另一台机器 / 公开访客）
+## 更新
+
+从 npm 装的副本由 DSH 的插件管理器负责更新，插件本身不发请求、不检查版本：
+
+1. 打开侧栏 **Plugins** → 已安装；有新版时卡片与详情页出现「可更新」标记和「更新到 x.y.z」按钮，顶部还有「N 个插件可更新」。
+2. 确认后管理器先停旧版、再装目标版本；**装失败会自动把旧版装回来**。
+3. 标准 profile 默认挂载 `hmr`，更新后无需重启；没有 `hmr` 时会提示重启后生效。
+
+两个边界：比对发生在**打开/刷新插件页**时，不是后台轮询，也不会在角落弹提示；若 profile 的 pnpm 启用了 `minimumReleaseAge`，安装/更新时 pnpm 会提示把该版本加入 `minimumReleaseAgeExclude`（DSH 的安装输出会列出具体条目）。**Git 地址与本地路径来源的副本不参与比对**——要自动更新请用 npm 来源。
+
+## 本地 checkout（改代码时用）
+
+把 checkout 的**绝对路径**交给插件管理器：
+
+```powershell
+dsh plugin --profile web add D:\path\to\dsh-plugin-btw\codebase
+```
+
+它写的是 `"@pipefactory/dsh-plugin-btw": "link:D:/…/codebase"`，之后改代码不用重装。路径必须写绝对路径（相对路径会被拒：`plugin-manager: a local path must be absolute`）。也可以写成显式软链 `add "link:D:/path/to/dsh-plugin-btw/codebase"`，两种等价；重复执行是幂等的，若上一次用另一种来源装过，pnpm 会提示 `Replaced … from a different source`，可以忽略。
+
+代价：checkout 挪位置或删掉，profile 就指向空，`/` 菜单里的「随问」消失，需要放回或重装。
+
+## Git 地址（装未发布的提交）
 
 仓库已公开：`https://github.com/pipefactory/dsh-plugin-btw`，匿名 HTTPS 就能装。插件管理器把参数原样转给 pnpm：
 
@@ -42,7 +65,7 @@ dsh plugin --profile web add "git+https://github.com/pipefactory/dsh-plugin-btw.
 dsh plugin --profile web add "github:pipefactory/dsh-plugin-btw"
 ```
 
-2026-11-30 在 pnpm 12.15.0 上实测：两种写法都装到 `0.6.0`。要固定版本，在 spec 后加 `#v0.6.0`。
+要固定版本可以在 spec 后加 `#v0.7.0`（tag）或 `#<40 位 commit>`。**Git 来源的副本不参与插件页的版本探测**；要长期跟着更新走，用上面的 npm 来源。
 
 SSH 只在你有已登记的 key 时需要：
 
@@ -59,10 +82,11 @@ dsh plugin --profile web add "git+ssh://git@github.com:pipefactory/dsh-plugin-bt
 
 ## 手动路线（插件管理器装不了时）
 
-1. 把整个 checkout 放进 `<profile>/node_modules/`，并**把目录名落成 `dsh-plugin-btw`**（即 `<profile>/node_modules/dsh-plugin-btw/package.json` 存在）：
+1. 把整个 checkout 放进 `<profile>/node_modules/@pipefactory/`，并**把目录名落成 `dsh-plugin-btw`**（即 `<profile>/node_modules/@pipefactory/dsh-plugin-btw/package.json` 存在）：
 
    ```powershell
-   Copy-Item -Recurse <checkout> "$env:USERPROFILE\.dsh\profiles\web\node_modules\dsh-plugin-btw"
+   New-Item -ItemType Directory -Force "$env:USERPROFILE\.dsh\profiles\web\node_modules\@pipefactory" | Out-Null
+   Copy-Item -Recurse <checkout> "$env:USERPROFILE\.dsh\profiles\web\node_modules\@pipefactory\dsh-plugin-btw"
    ```
 
    `<checkout>` 是这份代码所在目录（克隆后通常就叫 `dsh-plugin-btw`）。命令里显式写了目标名，源目录叫什么都不会装成 `codebase`。
@@ -71,10 +95,10 @@ dsh plugin --profile web add "git+ssh://git@github.com:pipefactory/dsh-plugin-bt
    ```yaml
    - insert:
        - id: btw
-         name: 'dsh-plugin-btw'
+         name: '@pipefactory/dsh-plugin-btw'
    ```
 
-> **别混用**：走手动路线就不要再把包装进 `dsh.profile.bundles`，否则 `id: btw` 插两次，profile 加载失败（整个 GUI 白屏）。之前用一条命令装过的，先 `dsh plugin --profile web remove dsh-plugin-btw`。
+> **别混用**：走手动路线就不要再把包装进 `dsh.profile.bundles`，否则 `id: btw` 插两次，profile 加载失败（整个 GUI 白屏）。之前用一条命令装过的，先 `dsh plugin --profile web remove @pipefactory/dsh-plugin-btw`。手动路线也拿不到插件页的更新提示。
 
 ## 五条校验
 
@@ -88,8 +112,8 @@ dsh plugin --profile web add "git+ssh://git@github.com:pipefactory/dsh-plugin-bt
 
 ## 卸载
 
-- 一条命令装的：`dsh plugin --profile web remove dsh-plugin-btw`，重启 DSH、刷新页面；`dependencies` 与 `dsh.profile.bundles` 都会被摘掉。
-- 手动路线装的：删掉 `cordis.patch.yml` 里的 `insert` 段，再删 `<profile>/node_modules/dsh-plugin-btw`。
+- 一条命令装的：`dsh plugin --profile web remove @pipefactory/dsh-plugin-btw`，重启 DSH、刷新页面；`dependencies` 与 `dsh.profile.bundles` 都会被摘掉。
+- 手动路线装的：删掉 `cordis.patch.yml` 里的 `insert` 段，再删 `<profile>/node_modules/@pipefactory/dsh-plugin-btw`。
 
 记录不自动删：想连记录一起清掉，删 `~/.dsh/storages/btw/` 整个目录。
 
@@ -98,4 +122,5 @@ dsh plugin --profile web add "git+ssh://git@github.com:pipefactory/dsh-plugin-bt
 - 依赖宿主公开接口：`connection.fetch.register`、`sessions`、`llm`、`inputTriggers.registerSource`、`slots`、`conversation.createDrafts`、`conversation.input.for(actx).addAttachments`。DSH 大版本升级后若这些接口变了，插件要跟着改。
 - 随问走独立 `llm` 请求、**不经过压缩管线**，上下文按模型基础窗口收预算；超长会话只带最近的、装得下的若干轮。
 - 只对 Web GUI 生效。
-- 路径安装是软链：checkout 挪位置后 profile 指向空，`/` 菜单里的「随问」消失，需要按原路径放回或重装一次。
+- 路径安装是软链：checkout 挪位置后 profile 指向空，需要放回或重装。
+- Git 地址与本地路径来源不参与插件页的版本探测与一键更新。

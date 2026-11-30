@@ -6,12 +6,13 @@
 
 | 版本 | 日期 | 类型 | 摘要 |
 |---|---|---|---|
+| 0.7.0 | 2026-11-30 | minor | 发布到 npm（`@pipefactory/dsh-plugin-btw`）：插件管理器原生探测版本、一键更新、失败回滚 |
 | 0.6.1 | 2026-11-30 | patch | 插件管理器显示中文名「随问（btw）」：locale 元数据随包发布 |
 | 0.6.0 | 2026-11-30 | minor | 随问可带输入框附件：文本文件内联进 prompt、图片成图片块、记录摘要与导出附录 |
 | 0.5.0 | 2026-11-29 | minor | 随问可单独选模型与思考强度（齿轮菜单、全局默认、warning） |
 | — | — | — | 尚无更早的正式条目 |
 
-> 说明：源码 v0.4.26 只存在于运营工作区的只读快照中；v0.5.0 是首个入库版本（tag 已推送）。v0.6.0 已通过 PR #10 合并（merge `6bd93bb2`）并推送 tag `v0.6.0`；GitHub Release 页面已创建（非 draft）。v0.6.1 已通过 PR #14 合并（merge `def0dfd5`）、推送 tag `v0.6.1` 并创建 Release。
+> 说明：源码 v0.4.26 只存在于运营工作区的只读快照中；v0.5.0 是首个入库版本（tag 已推送）。v0.6.0 已通过 PR #10 合并（merge `6bd93bb2`）并推送 tag `v0.6.0`；GitHub Release 页面已创建（非 draft）。v0.6.1 已通过 PR #14 合并（merge `def0dfd5`）、推送 tag `v0.6.1` 并创建 Release。v0.7.0 已通过 PR #16 合并（merge `33c324a`）、推送 tag `v0.7.0`、创建 Release，并发布到 npm（`@pipefactory/dsh-plugin-btw@0.7.0`，`latest` 已指向它；首次发布经 npm staged publishing 批准，`0.0.0-stage` 是 npm 的占位版本）。
 
 ## 发版规则
 
