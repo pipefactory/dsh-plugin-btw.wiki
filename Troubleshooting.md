@@ -4,9 +4,13 @@
 
 ## `/` 菜单里没有「随问」
 
-1. 确认 `<profile>/cordis.patch.yml` 末尾有 `- insert: - id: btw` 段，且没有重复 id。
-2. 确认没把包同时加进 `dsh.profile.bundles`（重复 id 会让 profile 加载失败）。
-3. 刷新浏览器页面：浏览器半随插件下发，不刷新看不到新代码。
+先分清“装没装上”：
+
+1. 插件页（侧栏 Plugins）能看到 `@pipefactory/dsh-plugin-btw` 且已启用 → 包在，问题在客户端半，继续下面几步。
+2. **强刷页面**（`Ctrl+Shift+R`）。改名/升级后浏览器可能还在用旧的启动清单，旧清单指向已不存在的模块地址（`plugins/??…client.js` 404）。
+3. 打开 DevTools Console：若出现 `duplicate factory registration for "dsh-plugin-btw"` 或 `already executed without registering "@pipefactory/dsh-plugin-btw"`，说明装的是 **0.7.0**——它的客户端模块 id 没随包名改成 scoped 名，整块客户端半被模块系统丢弃；升级到 0.7.1。
+4. 路径/手动安装的再核对：`<profile>/cordis.patch.yml` 末尾有 `- insert: - id: btw`（`name` 为 `@pipefactory/dsh-plugin-btw`），且没有重复 id；不要同时把包加进 `dsh.profile.bundles`。
+5. 还不出现就看 Network 里 `client.js` 是否有 404，并把 Console 第一条红色错误贴到 issue 里。
 
 ## 首刷白屏，或整批插件都没注册
 
