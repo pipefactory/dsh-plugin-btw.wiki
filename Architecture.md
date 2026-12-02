@@ -18,12 +18,12 @@
 
 | 路由 | 方向 | 请求 | 响应 |
 |---|---|---|---|
-| `POST /api/btw.ask` | 客户端 → Host | `{ sessionId, question, provider?, model?, reasoningEffort?, maxTokens?, meta?, attachments? }`；`attachments` 为 `{kind:'image',mediaType,data,name?}` 或 `{kind:'file',receiptId}` | `text/event-stream`：`model`（可带 `warning`、`attachments: { images, files, items? }`）→ `reasoning`/`delta`/`usage` → `done`（带 `attachments: { images, files }`）或 `error`；附件校验失败时是普通 400 `{ error, code, details }`，不开流 |
+| `POST /api/btw.ask` | 客户端 → Host | `{ sessionId, question, provider?, model?, reasoningEffort?, maxTokens?, meta?, attachments?, retryOf? }`；`attachments` 为 `{kind:'image',mediaType,data,name?}` 或 `{kind:'file',receiptId}`；`retryOf` 是目标记录 id，与 `attachments` 互斥 | `text/event-stream`：`model`（可带 `warning`、`attachments: { images, files, items? }`）→ `reasoning`/`delta`/`usage` → `done`（带 `attachments: { images, files }`）或 `error`；附件校验失败时是普通 400 `{ error, code, details }`，不开流。`retryOf` 成功时原地重写该记录的答案，失败不写 |
 | `GET /api/btw.settings` | 客户端 → Host | — | `{ v, mode, provider?, model?, reasoningEffort? }` |
 | `POST /api/btw.settings` | 客户端 → Host | `{ mode: 'follow' }` 或 `{ mode: 'model', provider, model, reasoningEffort? }` | 保存后的设置；400 带 `{ error, code }` |
 | `GET /api/btw.models?sessionId=` | 客户端 → Host | `sessionId` 可选 | `{ groups, failures, session, fallback }`，模型条目带 `reasoning.efforts/defaultEffort` 与 `imageInput` |
-| `POST /api/btw.history` | 客户端 → Host | 分页读记录参数 | 历史记录页（不要求会话还活着） |
-| `POST /api/btw.tail` | 客户端 → Host | `{ sessionId, id, tail }` | `{ ok: true, page }`；缺 `id` → 400，记录不存在 → 404 `btw: no such record` |
+| `POST /api/btw.history` | 客户端 → Host | 分页读记录参数 | 历史记录页（每条带 `attemptCount`，不返回 `attempts` 原文；不要求会话还活着） |
+| `POST /api/btw.tail` | 客户端 → Host | `{ sessionId, id, tail }` | `{ ok: true, page }`（页同样带 `attemptCount`）；缺 `id` → 400，记录不存在 → 404 `btw: no such record` |
 | `POST /api/btw.export` | 客户端 → Host | `{ sessionId, index, markdown, id? }`；`id` 用来找那条记录的附件摘要 | `{ ok, path, name, bytes }`；写 `%TEMP%\btw-<会话短id>-<index+1>.md`，先写 `.tmp` 再 `rename`，有附件时正文后追加 `## 附件` 附录 |
 
 认证：路由要求 `peer.principal.kind === 'owner'`，同源 fetch 带 HttpOnly 签名 cookie 即可。
@@ -31,8 +31,9 @@
 ## 存储
 
 - 路径：`%DSH_HOME%/storages/btw/<sessionId>.jsonl`；`sessionId` 需匹配 `/^[A-Za-z0-9._:-]{1,200}$/`。
-- 一行一条记录，`v: 1`，字段 `{ at, question, answer, error, provider, model, effort, seq, anchor, id, tail, attachments? }`；`attachments` 是 0.6.0 起的可选摘要 `[{ kind, name, bytes, mediaType?, width?, height? }]`，只描述「挂了什么」，不含正文与字节，旧行读出来为空。
-- 同一会话写入串行排队；`readPage` 给 `{ records, hasOlder, total }`（`limit` 默认 200、上限 1000）；坏行跳过。
+- 一行一条记录，`v: 1`，字段 `{ at, question, answer, error, provider, model, effort, seq, anchor, id, tail, attachments?, attempts? }`；`attachments` 是 0.6.0 起的可选摘要 `[{ kind, name, bytes, mediaType?, width?, height?, attachmentId? }]`，只描述「挂了什么」，0.8.0 起多一个 durable `attachmentId` 供重试重放，不含正文与字节，旧行读出来为空。`attempts` 是 0.8.0 起的可选数组 `[{ a, error, provider, model, effort }]`（最旧在前、最多 5 条），记录原地重试覆盖掉的旧答案；不含时间戳，旧行读出为空。
+- 新随问追加（`appendRecord`）；原地重试（`replaceRecord`）与段尾（`setTail`）整文件重写，都走 temp + rename，并在同一会话的写队列里串行；坏行跳过。
+- `readPage` 给 `{ records, hasOlder, total }`（`limit` 默认 200、上限 1000）；发给浏览器前把 `attempts` 折成 `attemptCount`（份数），旧答案正文不出 Host。
 - 段尾是记录自己的 `tail: true`，不是独立位置表——追加新记录不会让标记错位。
 - 随问默认设置是**独立文件** `%DSH_HOME%/storages/btw/settings.json`，全局一份，`v: 1`；`{"mode":"follow"}` 或 `{"mode":"model","provider","model","reasoningEffort"?}`。不能并入 jsonl：`setTail` 会按 normalized records 重写整个文件，没有 `q` 的行会被丢掉。
 
@@ -53,6 +54,8 @@
 
 `ctx.sessions.get(sessionId).deriveMessages()` 拿到派生消息后做**投影**：只留可见文字、`tool` 结果转 user 文本、丢弃空消息、相邻同角色合并、丢掉开头 assistant、末尾删掉所有非 assistant 消息。投影后按 `budget = min(0.9 × contextWindow, 190000)` 从最新往回装（`contextWindow` 取**目标模型**的窗口，不再用会话旧窗口），单条文本截到 16000 字符，估算乘 1.3。
 
+重试（`retryOf`）时，历史重放额外跳过 `question` 与该次重试相同的记录（`readHistory` 的 `skipQuestion`）：被否掉的旧答案不能再回到 prompt 里把模型锚住。其它记录照常参与重放。
+
 为什么这么保守：随问走独立 `llm` 请求、**不经过压缩管线**，网关按模型**基础窗口**（实测 199999 tokens）拒绝超限请求（`413 side_request_payload_too_large`），而会话报告的窗口可能是 524288。
 
 0.6.0 起附件**先占预算**：图片按 `ceil(width × height / 750)` 估算（夹在 1 与 8192 之间），文本正文按同一套估算乘 1.3，两者相加从 `budget` 里先扣掉；历史再从最新的往前装（`budget - 附件 tokens`）。历史裁到 0 仍放不下时直接 400 `TEXT_BUDGET_EXCEEDED` 并逐条列出超出的文件，**不截断附件正文**——半份日志比没有日志更容易误导。
@@ -68,6 +71,7 @@
 5. 上限：一次最多 20 个附件（其中文件最多 10 个）；文件 8 MiB、正文 60,000 字符/份、合计 200,000 字符；图片上限直接读 `ctx.attachments.imageLimits`，默认 50 MiB/张、20 张、合计 200 MiB、`png/jpeg/webp/gif`。
 6. 多条不通过时一次性列出**全部**原因（`details` 是错误码数组，`error` 是逐行人话），避免用户改一条、撞下一条。
 7. 直敲 `/btw 问题` + 附件不走这条路：`matchEnter` 只拿到行文本与「附件个数」，按 `inputTriggers` 的契约**抛错**拒绝（宿主提示、草稿与附件保留），把用户送回 `/` 菜单的胶囊。
+8. 重试（0.8.0）：记录摘要里的 `attachmentId` 让 Host 在 `retryOf` 请求里按 id 重建 `ImageAttachmentRef`/`FileAttachmentRef` 并重放——图片直接挂回，文件重新 `readFileStream` 内联；不再 `saveImages`、不再重开胶囊。旧记录没有 id 时跳过并在 `model` 帧带 warning；附件库对象被清理时文件在开流前 400、图片在模型调用中失败，记录都保持不变。
 
 ## 客户端
 
@@ -76,6 +80,7 @@
 - 所有颜色/圆角/模糊取自 `--dsw-*` token，切换浅/深主题自动跟随，没有 JS 订阅。
 - Markdown 用平台 seed 模块 `@deepseek-ai/dsh-client-ui-primitives` 的 `MarkdownText`；模块缺失时回落纯文本。
 - 页眉模型胶囊只读显示本条历史模型；旁边齿轮打开自绘的两级菜单（portal 到 `body`，向下弹、空间不足时翻转），设置全局随问默认。客户端 `ask()` 在无附件时仍只发 `{sessionId, question}`，有附件时才加 `attachments`；设置由 Host 每次读取，避免多标签页缓存不一致。
+- 页脚 `重试` 对 `done`/`error` 都出现、流式中隐藏；`rerun()` 只发 `{sessionId, question, retryOf}`，附件由 Host 按记录重放。重试期间清空答案区并显示「正在重新生成…」，`复制`/`附件`/`段尾` 禁用；失败或被新请求取代时恢复旧答案，成功后的 `attemptCount` 以页面重读为准。
 
 ## 兼容性
 
