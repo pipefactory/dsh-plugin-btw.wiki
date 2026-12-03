@@ -6,7 +6,7 @@
 
 | 版本 | 日期 | 类型 | 摘要 |
 |---|---|---|---|
-| 0.9.0 | 2026-12-04 | minor | 「附件」键长按/Shift+点击下载 markdown（问题 + 答案 + 附件清单），短按保持挂输入框；GitHub/tag/Release 已发布，npm 待维护者 web 2FA |
+| 0.9.0 | 2026-12-04 | minor | 「附件」键长按/Shift+点击下载 markdown（问题 + 答案 + 附件清单），短按保持挂输入框；GitHub/tag/Release 与 npm 0.9.0 已发布；维护者真实 GUI 验收通过 |
 | 0.8.0 | 2026-12-03 | minor | 随问原地重试：覆盖当前记录、旧答案进 `attempts`、附件按 durable ref 重放、错误态统一；GitHub/tag/Release 与 npm 0.8.0 已发布 |
 | 0.7.1 | 2026-11-30 | patch | 修复 0.7.0 的客户端模块 id 回归：`/` 菜单与 `/bt` 恢复「随问」 |
 | 0.7.0 | 2026-11-30 | minor | 发布到 npm（`@pipefactory/dsh-plugin-btw`）：插件管理器原生探测版本、一键更新、失败回滚；已被 0.8.0 取代，2026-12-03 deprecated |
@@ -15,7 +15,7 @@
 | 0.5.0 | 2026-11-29 | minor | 随问可单独选模型与思考强度（齿轮菜单、全局默认、warning） |
 | — | — | — | 尚无更早的正式条目 |
 
-> 说明：源码 v0.4.26 只存在于运营工作区的只读快照中；v0.5.0 是首个入库版本（tag 已推送）。v0.6.0 已通过 PR #10 合并（merge `6bd93bb2`）并推送 tag `v0.6.0`；GitHub Release 页面已创建（非 draft）。v0.6.1 已通过 PR #14 合并（merge `def0dfd5`）、推送 tag `v0.6.1` 并创建 Release。v0.7.0 已通过 PR #16 合并（merge `33c324a`）、推送 tag `v0.7.0`、创建 Release，并发布到 npm（首次发布经 npm staged publishing 批准，`0.0.0-stage` 是 npm 的占位版本）；但 0.7.0 有客户端模块 id 回归，`/` 菜单没有「随问」。v0.7.1 已通过 PR #21 合并（merge `dad4afb3`）、推送 tag `v0.7.1`、创建 Release，发布到 npm（`latest` = 0.7.1）；已在本机用插件页从 0.7.0 更新到 0.7.1，菜单恢复。v0.8.0 已通过 PR #27 合并（merge `8a07afc`）、推送 annotated tag `v0.8.0`（tag object `5f0897e`）、创建 GitHub Release，并发布 npm `@pipefactory/dsh-plugin-btw@0.8.0`（`latest=0.8.0`；维护者 web 2FA）。0.7.0 已于 2026-12-03 在 npm 上标记 deprecated（消息指向 0.8.0）。v0.9.0 已通过 PR #31 合并（merge `6848f5e`）、推送 annotated tag `v0.9.0`（tag object `0debe90`）、创建 GitHub Release；npm 发布待维护者 web 2FA（本机 401）。
+> 说明：源码 v0.4.26 只存在于运营工作区的只读快照中；v0.5.0 是首个入库版本（tag 已推送）。v0.6.0 已通过 PR #10 合并（merge `6bd93bb2`）并推送 tag `v0.6.0`；GitHub Release 页面已创建（非 draft）。v0.6.1 已通过 PR #14 合并（merge `def0dfd5`）、推送 tag `v0.6.1` 并创建 Release。v0.7.0 已通过 PR #16 合并（merge `33c324a`）、推送 tag `v0.7.0`、创建 Release，并发布到 npm（首次发布经 npm staged publishing 批准，`0.0.0-stage` 是 npm 的占位版本）；但 0.7.0 有客户端模块 id 回归，`/` 菜单没有「随问」。v0.7.1 已通过 PR #21 合并（merge `dad4afb3`）、推送 tag `v0.7.1`、创建 Release，发布到 npm（`latest` = 0.7.1）；已在本机用插件页从 0.7.0 更新到 0.7.1，菜单恢复。v0.8.0 已通过 PR #27 合并（merge `8a07afc`）、推送 annotated tag `v0.8.0`（tag object `5f0897e`）、创建 GitHub Release，并发布 npm `@pipefactory/dsh-plugin-btw@0.8.0`（`latest=0.8.0`；维护者 web 2FA）。0.7.0 已于 2026-12-03 在 npm 上标记 deprecated（消息指向 0.8.0）。v0.9.0 已通过 PR #31 合并（merge `6848f5e`）、推送 annotated tag `v0.9.0`（tag object `0debe90`）、创建 GitHub Release，并发布 npm `@pipefactory/dsh-plugin-btw@0.9.0`（`latest=0.9.0`；维护者 web 2FA）；维护者在真实 GUI 验收通过。
 
 ## 发版规则
 
