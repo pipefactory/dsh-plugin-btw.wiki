@@ -9,7 +9,7 @@
 | 文件 | 职责 |
 |---|---|
 | `lib/index.js` | Host 半：注册路由、读取会话上下文、解析目标模型、校验并内联附件、读写设置、独立 `llm` 请求、SSE 输出 |
-| `lib/client.js` | 浏览器半：`/` 菜单行、胶囊、回车提交、浮层卡片、齿轮菜单、矩阵、段尾、附件、导出 |
+| `lib/client.js` | 浏览器半：`/` 菜单行、胶囊、回车提交、浮层卡片、齿轮菜单、矩阵、段尾、附件挂载、导出与长按下载 |
 | `lib/store.js` | 纯 Node 的 jsonl 追加存储：记录、段尾、分页 |
 | `lib/attachments.js` | 纯函数：扩展名分类、二进制嗅探、严格 UTF-8 解码、prompt 里的附件正文格式、图片 token 估算、摘要白名单 |
 | `cordis.patch.yml` | 宿主挂载声明（`insert: - id: btw`） |
@@ -81,6 +81,7 @@
 - Markdown 用平台 seed 模块 `@deepseek-ai/dsh-client-ui-primitives` 的 `MarkdownText`；模块缺失时回落纯文本。
 - 页眉模型胶囊只读显示本条历史模型；旁边齿轮打开自绘的两级菜单（portal 到 `body`，向下弹、空间不足时翻转），设置全局随问默认。客户端 `ask()` 在无附件时仍只发 `{sessionId, question}`，有附件时才加 `attachments`；设置由 Host 每次读取，避免多标签页缓存不一致。
 - 页脚 `重试` 对 `done`/`error` 都出现、流式中隐藏；`rerun()` 只发 `{sessionId, question, retryOf}`，附件由 Host 按记录重放。重试期间清空答案区并显示「正在重新生成…」，`复制`/`附件`/`段尾` 禁用；失败或被新请求取代时恢复旧答案，成功后的 `attemptCount` 以页面重读为准。
+- 页脚「附件」两种手势：短按 `POST /api/btw.export` 写 `%TEMP%` 并把同一份 markdown 挂进输入框；长按 500ms（或 `Shift+点击`/`Shift+Enter`）在客户端用快照拼 `问题 + 答案 + ## 附件 清单`，`Blob` + `<a download>` 交给浏览器，**不走任何宿主路由**，也不写 `%TEMP%`/不挂输入框。定时器回调读 `viewRef` 的最新快照，所以流式中的半截答案也能下载；按住 120ms 后出现进度条，移动/滚动/离开取消并吞掉尾随 click。
 
 ## 兼容性
 

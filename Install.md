@@ -100,13 +100,14 @@ dsh plugin --profile web add "git+ssh://git@github.com:pipefactory/dsh-plugin-bt
 
 > **别混用**：走手动路线就不要再把包装进 `dsh.profile.bundles`，否则 `id: btw` 插两次，profile 加载失败（整个 GUI 白屏）。之前用一条命令装过的，先 `dsh plugin --profile web remove @pipefactory/dsh-plugin-btw`。手动路线也拿不到插件页的更新提示。
 
-## 五条校验
+## 六条校验
 
 1. 输入框敲 `/`：菜单里多一行「随问」（分叉图标）。
 2. 敲 `/bt` 按 `Tab`：变成 `/随问` 胶囊；后面写问题回车，浮层卡片流式出答案。
 3. 直接 `/btw 这里是什么模型`：卡片右上角胶囊显示当前会话模型名。
-4. 点卡片页脚「附件」：`%TEMP%` 多一个 `btw-<会话短id>-<第几条>.md`，输入框多一张文件卡（不会自动发送）。
-5. 问完之后 `<DSH_HOME>/storages/btw/<会话 id>.jsonl` 多一行。
+4. 点卡片页脚「附件」（短按）：`%TEMP%` 多一个 `btw-<会话短id>-<第几条>.md`，输入框多一张文件卡（不会自动发送）。
+5. 对同一条**长按「附件」500ms**（或 `Shift+点击`）：浏览器下载目录多一个同名 `.md`；不写 `%TEMP%`、不挂输入框。挂了附件时内容末尾有 `## 附件` 清单。
+6. 问完之后 `<DSH_HOME>/storages/btw/<会话 id>.jsonl` 多一行。
 
 宿主侧自证：`POST /api/btw.ask` 带 `{"sessionId":"…","meta":true}` 返回诊断 JSON，其中 `version` 是本版插件版本号。
 
