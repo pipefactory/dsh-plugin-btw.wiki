@@ -2,7 +2,7 @@
 
 在输入框里用 `/btw 问题` 旁问一句，答案在浮层卡片里流式出现——**不进对话，也不进会话日志**。每次交换落到 `%DSH_HOME%/storages/btw/<sessionId>.jsonl`，卡片把同一会话的交换排成矩阵，可以标段尾，也可以把任意一条写成临时 markdown 挂回输入框，或长按「附件」（或 `Shift+点击`）直接下载成 markdown 文件。
 
-- 版本：0.7.0（tag `v0.7.0`；npm 包 `@pipefactory/dsh-plugin-btw`，插件页可一键更新；安装见 [Install](Install)）
+- 版本：0.9.0（tag `v0.9.0`；npm 包 `@pipefactory/dsh-plugin-btw`，npm 上 0.9.0 待维护者发布，当前 `latest` 为 0.8.0；安装见 [Install](Install)）
 - 平台：仅 DSH Web GUI（`dsh.client.platform = "web"`）
 
 ## 一屏能力
