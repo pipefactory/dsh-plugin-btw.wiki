@@ -1,6 +1,6 @@
 # 随问 · dsh-plugin-btw
 
-在输入框里用 `/btw 问题` 旁问一句，答案在浮层卡片里流式出现——**不进对话，也不进会话日志**。每次交换落到 `%DSH_HOME%/storages/btw/<sessionId>.jsonl`，卡片把同一会话的交换排成矩阵，可以标段尾，也可以把任意一条写成临时 markdown 挂回输入框，或长按「附件」（或 `Shift+点击`）直接下载成 markdown 文件。
+在输入框里用 `/btw 问题` 旁问一句，答案在浮层卡片里流式出现——**不进对话，也不进会话日志**。每次交换落到 `%DSH_HOME%/storages/btw/<sessionId>.jsonl`，卡片把同一会话的交换排成矩阵，可以标段尾，也可以把任意一条写成临时 markdown 挂回输入框，或长按「附件」（或 `Shift+点击`）直接下载成 markdown 文件。同一条随问因重试产生的旧答案，可在问题与答案之间的版本条里切换查看（只读，关闭后回到当前）。
 
 - 版本：0.9.0（tag `v0.9.0`；npm 包 `@pipefactory/dsh-plugin-btw` 已发布 0.9.0，插件页可一键更新；安装见 [Install](Install)）
 - 平台：仅 DSH Web GUI（`dsh.client.platform = "web"`）
@@ -10,7 +10,8 @@
 | 能力 | 怎么用 |
 |---|---|
 | 触发 | 输入框敲 `/` 选「随问」，或直接 `/btw 问题` 回车 |
-| 读答案 | 浮层卡片，SSE 流式；右上角胶囊显示本次的 provider / model |
+| 读答案 | 浮层卡片，SSE 流式；问题下方一行显示这一版用的模型 / 思考强度 |
+| 切换旧版 | 问题与答案之间的版本条：`«` 最旧、`‹` 上一版、`›` 下一版、`»` 最新；中间显示 `Y / X` 和该版模型；切版只读，关闭后回到当前 |
 | 回看 | `[` / `]` 翻页，或点卡片上的竖条 |
 | 段尾 | 点「段尾」标记；标了的记录不再进追问上下文，但记录本身还在 |
 | 追问 | 直接问「上一个回答里的 X 是什么」——上一轮作为普通 assistant 轮次在上下文里 |
@@ -26,7 +27,7 @@
 ## 导航
 
 - [Install](Install) — 两步安装与六条校验
-- [Architecture](Architecture) — 两个半包、四条路由、存储格式
+- [Architecture](Architecture) — 两个半包、八条路由、存储格式
 - [Troubleshooting](Troubleshooting) — 排障清单
 - [Releases](Releases) — 版本线与发版记录
 

@@ -1,6 +1,6 @@
 # 架构
 
-两个半包：**Host 半**跑在 DSH 宿主里，**浏览器半**随插件下发到 Web GUI。两边只通过七条自建 HTTP 路由通信，不依赖上游包的私有接口。
+两个半包：**Host 半**跑在 DSH 宿主里，**浏览器半**随插件下发到 Web GUI。两边只通过八条自建 HTTP 路由通信，不依赖上游包的私有接口。
 
 > 读者向的用法、卡片与数据说明在仓库 [README](https://github.com/pipefactory/dsh-plugin-btw/blob/main/README.md)；本页是架构索引与形状。
 
@@ -14,7 +14,7 @@
 | `lib/attachments.js` | 纯函数：扩展名分类、二进制嗅探、严格 UTF-8 解码、prompt 里的附件正文格式、图片 token 估算、摘要白名单 |
 | `cordis.patch.yml` | 宿主挂载声明（`insert: - id: btw`） |
 
-## 七条路由
+## 八条路由
 
 | 路由 | 方向 | 请求 | 响应 |
 |---|---|---|---|
@@ -24,7 +24,8 @@
 | `GET /api/btw.models?sessionId=` | 客户端 → Host | `sessionId` 可选 | `{ groups, failures, session, fallback }`，模型条目带 `reasoning.efforts/defaultEffort` 与 `imageInput` |
 | `POST /api/btw.history` | 客户端 → Host | 分页读记录参数 | 历史记录页（每条带 `attemptCount`，不返回 `attempts` 原文；不要求会话还活着） |
 | `POST /api/btw.tail` | 客户端 → Host | `{ sessionId, id, tail }` | `{ ok: true, page }`（页同样带 `attemptCount`）；缺 `id` → 400，记录不存在 → 404 `btw: no such record` |
-| `POST /api/btw.export` | 客户端 → Host | `{ sessionId, index, markdown, id? }`；`id` 用来找那条记录的附件摘要 | `{ ok, path, name, bytes }`；写 `%TEMP%\btw-<会话短id>-<index+1>.md`，先写 `.tmp` 再 `rename`，有附件时正文后追加 `## 附件` 附录 |
+| `POST /api/btw.attempts` | 客户端 → Host | `{ sessionId, id }`；不需要 live Session | `{ ok, id, attempts, current }`；`attempts` 是最旧在前的 `{a, error, provider, model, effort}`（≤5），`current` 是记录当前答案的同一组字段，用于多标签页对账；缺参数/非法 sessionId → 400，无此记录 → 404 `{ error, code: 'ATTEMPTS_NOT_FOUND' }` |
+| `POST /api/btw.export` | 客户端 → Host | `{ sessionId, index, markdown, id?, version?, total? }`；`id` 用来找那条记录的附件摘要；`version`/`total` 是正在显示的 1-based 版本与总版数 | `{ ok, path, name, bytes }`；写 `%TEMP%\btw-<会话短id>-<index+1>[-v<version>].md`（只有 `version < total` 时带 `-v<k>`），先写 `.tmp` 再 `rename`，有附件时正文后追加 `## 附件` 附录 |
 
 认证：路由要求 `peer.principal.kind === 'owner'`，同源 fetch 带 HttpOnly 签名 cookie 即可。
 
@@ -33,7 +34,7 @@
 - 路径：`%DSH_HOME%/storages/btw/<sessionId>.jsonl`；`sessionId` 需匹配 `/^[A-Za-z0-9._:-]{1,200}$/`。
 - 一行一条记录，`v: 1`，字段 `{ at, question, answer, error, provider, model, effort, seq, anchor, id, tail, attachments?, attempts? }`；`attachments` 是 0.6.0 起的可选摘要 `[{ kind, name, bytes, mediaType?, width?, height?, attachmentId? }]`，只描述「挂了什么」，0.8.0 起多一个 durable `attachmentId` 供重试重放，不含正文与字节，旧行读出来为空。`attempts` 是 0.8.0 起的可选数组 `[{ a, error, provider, model, effort }]`（最旧在前、最多 5 条），记录原地重试覆盖掉的旧答案；不含时间戳，旧行读出为空。
 - 新随问追加（`appendRecord`）；原地重试（`replaceRecord`）与段尾（`setTail`）整文件重写，都走 temp + rename，并在同一会话的写队列里串行；坏行跳过。
-- `readPage` 给 `{ records, hasOlder, total }`（`limit` 默认 200、上限 1000）；发给浏览器前把 `attempts` 折成 `attemptCount`（份数），旧答案正文不出 Host。
+- `readPage` 给 `{ records, hasOlder, total }`（`limit` 默认 200、上限 1000）；发给浏览器前把 `attempts` 折成 `attemptCount`（份数），旧答案正文不随页面走。需要某一版的正文时，卡片按记录 id 调 `POST /api/btw.attempts`，只取这一条。
 - 段尾是记录自己的 `tail: true`，不是独立位置表——追加新记录不会让标记错位。
 - 随问默认设置是**独立文件** `%DSH_HOME%/storages/btw/settings.json`，全局一份，`v: 1`；`{"mode":"follow"}` 或 `{"mode":"model","provider","model","reasoningEffort"?}`。不能并入 jsonl：`setTail` 会按 normalized records 重写整个文件，没有 `q` 的行会被丢掉。
 
@@ -55,6 +56,8 @@
 `ctx.sessions.get(sessionId).deriveMessages()` 拿到派生消息后做**投影**：只留可见文字、`tool` 结果转 user 文本、丢弃空消息、相邻同角色合并、丢掉开头 assistant、末尾删掉所有非 assistant 消息。投影后按 `budget = min(0.9 × contextWindow, 190000)` 从最新往回装（`contextWindow` 取**目标模型**的窗口，不再用会话旧窗口），单条文本截到 16000 字符，估算乘 1.3。
 
 重试（`retryOf`）时，历史重放额外跳过 `question` 与该次重试相同的记录（`readHistory` 的 `skipQuestion`）：被否掉的旧答案不能再回到 prompt 里把模型锚住。其它记录照常参与重放。
+
+卡片的版本切换是**只读**的：看旧版不写记录、不改 `a`，也不改变这里重放用的当前答案；后续随问仍按记录里的当前答案参与上下文。
 
 为什么这么保守：随问走独立 `llm` 请求、**不经过压缩管线**，网关按模型**基础窗口**（实测 199999 tokens）拒绝超限请求（`413 side_request_payload_too_large`），而会话报告的窗口可能是 524288。
 
@@ -79,9 +82,10 @@
 - 卡片挂在 `shell.overlay` 槽位（`slots.register`，`id: 'btw.card'`，`order: 40`）。
 - 所有颜色/圆角/模糊取自 `--dsw-*` token，切换浅/深主题自动跟随，没有 JS 订阅。
 - Markdown 用平台 seed 模块 `@deepseek-ai/dsh-client-ui-primitives` 的 `MarkdownText`；模块缺失时回落纯文本。
-- 页眉模型胶囊只读显示本条历史模型；旁边齿轮打开自绘的两级菜单（portal 到 `body`，向下弹、空间不足时翻转），设置全局随问默认。客户端 `ask()` 在无附件时仍只发 `{sessionId, question}`，有附件时才加 `attachments`；设置由 Host 每次读取，避免多标签页缓存不一致。
-- 页脚 `重试` 对 `done`/`error` 都出现、流式中隐藏；`rerun()` 只发 `{sessionId, question, retryOf}`，附件由 Host 按记录重放。重试期间清空答案区并显示「正在重新生成…」，`复制`/`附件`/`段尾` 禁用；失败或被新请求取代时恢复旧答案，成功后的 `attemptCount` 以页面重读为准。
-- 页脚「附件」两种手势：短按 `POST /api/btw.export` 写 `%TEMP%` 并把同一份 markdown 挂进输入框；长按 500ms（或 `Shift+点击`/`Shift+Enter`）在客户端用快照拼 `问题 + 答案 + ## 附件 清单`，`Blob` + `<a download>` 交给浏览器，**不走任何宿主路由**，也不写 `%TEMP%`/不挂输入框。定时器回调读 `viewRef` 的最新快照，所以流式中的半截答案也能下载；按住 120ms 后出现进度条，移动/滚动/离开取消并吞掉尾随 click。
+- 页眉只留标题 + 齿轮；齿轮打开自绘的两级菜单（portal 到 `body`，向下弹、空间不足时翻转），设置全局随问默认。答案模型下移到问题与答案之间的版本条：`« ‹ Y / X · model · effort › »`，四键分居两端，中间是计数与该版模型/强度，两侧 1px 横线填充；没有胶囊。客户端 `ask()` 在无附件时仍只发 `{sessionId, question}`，有附件时才加 `attachments`；设置由 Host 每次读取，避免多标签页缓存不一致。
+- 版本条只在 `versionCount > 1` 时出四键/计数/横线；只有一版时退化成一行模型 byline。旧答案正文按需取（`ensureAttempts`），预取一次并去重；失败时点键才在卡片下报「版本读取失败」。切版只动客户端快照，关闭/刷新/adoptWritten 后回到当前；同一次打开卡片内切记录再切回会保留各条的版本选择。
+- 页脚 `重试` 对 `done`/`error` 都出现、流式中隐藏；`rerun()` 只发 `{sessionId, question, retryOf}`，附件由 Host 按记录重放。看着旧版点重试会先把视图跳回当前再清空答案区、显示「正在重新生成…」；成功后 `attempts` 以页面重读为准并跳最新，失败或被新请求取代时恢复切换前那一版。重试期间 `复制`/`附件`/`段尾` 与四键都禁用。
+- 页脚「附件」两种手势：短按 `POST /api/btw.export` 写 `%TEMP%` 并把同一份 markdown 挂进输入框；长按 500ms（或 `Shift+点击`/`Shift+Enter`）在客户端用快照拼 `问题 + 答案 + ## 附件 清单`，`Blob` + `<a download>` 交给浏览器，**不走任何宿主路由**，也不写 `%TEMP%`/不挂输入框。两者都取**正在看的那一版**；非最新版文件名带 `-v<k>`，最新版不带。定时器回调读 `viewRef` 的最新快照，所以流式中的半截答案也能下载；按住 120ms 后出现进度条，移动/滚动/离开取消并吞掉尾随 click。
 
 ## 兼容性
 
