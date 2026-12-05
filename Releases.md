@@ -6,6 +6,7 @@
 
 | 版本 | 日期 | 类型 | 摘要 |
 |---|---|---|---|
+| 0.10.1 | 2026-12-05 | patch | 版本条单版 1/1、16px medium 四键、空草稿 `←/→`；`apply()` 每次覆盖旧 style，热更新不必硬刷；tag/Release 已建，npm 待发布 |
 | 0.10.0 | 2026-12-05 | minor | 随问支持切换重试产生的答案版本：E2 版本条、只读切版、`btw.attempts`、`-v<k>` 导出名；GitHub/tag/Release 与 npm 0.10.0 已发布；真实 GUI 待强刷验收 |
 | 0.9.0 | 2026-12-04 | minor | 「附件」键长按/Shift+点击下载 markdown（问题 + 答案 + 附件清单），短按保持挂输入框；GitHub/tag/Release 与 npm 0.9.0 已发布；维护者真实 GUI 验收通过 |
 | 0.8.0 | 2026-12-03 | minor | 随问原地重试：覆盖当前记录、旧答案进 `attempts`、附件按 durable ref 重放、错误态统一；GitHub/tag/Release 与 npm 0.8.0 已发布 |
