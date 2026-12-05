@@ -82,8 +82,8 @@
 - 卡片挂在 `shell.overlay` 槽位（`slots.register`，`id: 'btw.card'`，`order: 40`）。
 - 所有颜色/圆角/模糊取自 `--dsw-*` token，切换浅/深主题自动跟随，没有 JS 订阅。
 - Markdown 用平台 seed 模块 `@deepseek-ai/dsh-client-ui-primitives` 的 `MarkdownText`；模块缺失时回落纯文本。
-- 页眉只留标题 + 齿轮；齿轮打开自绘的两级菜单（portal 到 `body`，向下弹、空间不足时翻转），设置全局随问默认。答案模型下移到问题与答案之间的版本条：`« ‹ Y / X · model · effort › »`，四键分居两端，中间是计数与该版模型/强度，两侧 1px 横线填充；没有胶囊。客户端 `ask()` 在无附件时仍只发 `{sessionId, question}`，有附件时才加 `attachments`；设置由 Host 每次读取，避免多标签页缓存不一致。
-- 版本条只在 `versionCount > 1` 时出四键/计数/横线；只有一版时退化成一行模型 byline。旧答案正文按需取（`ensureAttempts`），预取一次并去重；失败时点键才在卡片下报「版本读取失败」。切版只动客户端快照，关闭/刷新/adoptWritten 后回到当前；同一次打开卡片内切记录再切回会保留各条的版本选择。
+- 页眉只留标题 + 齿轮；齿轮打开自绘的两级菜单（portal 到 `body`，向下弹、空间不足时翻转），设置全局随问默认。答案模型下移到问题与答案之间的版本条：`|‹ ‹ Y / X · model · effort › ›|`，四键分居两端（跳端是竖线 + 单箭头，逐版是单箭头），中间是计数与该版模型/强度，两侧 1px 横线填充；没有胶囊。四个箭头统一是 16px medium 描边 chevron；跳端本地 SVG（1.5×8.8px 竖线 + 同一路径）不额外依赖宿主图标。客户端 `ask()` 在无附件时仍只发 `{sessionId, question}`，有附件时才加 `attachments`；设置由 Host 每次读取，避免多标签页缓存不一致。
+- 版本条在 `versionCount > 1 || versionLabel !== ''` 时出现：单版也是同一条横线 + 居中 `1 / 1 · model · effort`，只是没有四键、没有 `role=group`、没有 aria-live。旧答案正文按需取（`ensureAttempts`），预取一次并去重；失败时点键才在卡片下报「版本读取失败」。切版只动客户端快照，关闭/刷新/adoptWritten 后回到当前；同一次打开卡片内切记录再切回会保留各条的版本选择。
 - 页脚 `重试` 对 `done`/`error` 都出现、流式中隐藏；`rerun()` 只发 `{sessionId, question, retryOf}`，附件由 Host 按记录重放。看着旧版点重试会先把视图跳回当前再清空答案区、显示「正在重新生成…」；成功后 `attempts` 以页面重读为准并跳最新，失败或被新请求取代时恢复切换前那一版。重试期间 `复制`/`附件`/`段尾` 与四键都禁用。
 - 页脚「附件」两种手势：短按 `POST /api/btw.export` 写 `%TEMP%` 并把同一份 markdown 挂进输入框；长按 500ms（或 `Shift+点击`/`Shift+Enter`）在客户端用快照拼 `问题 + 答案 + ## 附件 清单`，`Blob` + `<a download>` 交给浏览器，**不走任何宿主路由**，也不写 `%TEMP%`/不挂输入框。两者都取**正在看的那一版**；非最新版文件名带 `-v<k>`，最新版不带。定时器回调读 `viewRef` 的最新快照，所以流式中的半截答案也能下载；按住 120ms 后出现进度条，移动/滚动/离开取消并吞掉尾随 click。
 
