@@ -35,7 +35,7 @@
 - 一行一条记录，`v: 1`，字段 `{ at, question, answer, error, provider, model, effort, seq, anchor, id, tail, attachments?, attempts? }`；`attachments` 是 0.6.0 起的可选摘要 `[{ kind, name, bytes, mediaType?, width?, height?, attachmentId? }]`，只描述「挂了什么」，0.8.0 起多一个 durable `attachmentId` 供重试重放，不含正文与字节，旧行读出来为空。`attempts` 是 0.8.0 起的可选数组 `[{ a, error, provider, model, effort }]`（最旧在前、最多 5 条），记录原地重试覆盖掉的旧答案；不含时间戳，旧行读出为空。
 - 新随问追加（`appendRecord`）；原地重试（`replaceRecord`）与段尾（`setTail`）整文件重写，都走 temp + rename，并在同一会话的写队列里串行；坏行跳过。
 - `readPage` 给 `{ records, hasOlder, total }`（`limit` 默认 200、上限 1000）；发给浏览器前把 `attempts` 折成 `attemptCount`（份数），旧答案正文不随页面走。需要某一版的正文时，卡片按记录 id 调 `POST /api/btw.attempts`，只取这一条。
-- 段尾是记录自己的 `tail: true`，不是独立位置表——追加新记录不会让标记错位。
+- 段尾是记录自己的 `tail: true`，不是独立位置表——追加新记录不会让标记错位。新随问由宿主在 `appendRecord` 时默认写入 `true`，所以默认每条随问独立；取消某条的 `tail`（且它后面没有别的段尾）后，后续提问重新带上它。
 - 随问默认设置是**独立文件** `%DSH_HOME%/storages/btw/settings.json`，全局一份，`v: 1`；`{"mode":"follow"}` 或 `{"mode":"model","provider","model","reasoningEffort"?}`。不能并入 jsonl：`setTail` 会按 normalized records 重写整个文件，没有 `q` 的行会被丢掉。
 
 ## 模型解析顺序
@@ -55,9 +55,11 @@
 
 `ctx.sessions.get(sessionId).deriveMessages()` 拿到派生消息后做**投影**：只留可见文字、`tool` 结果转 user 文本、丢弃空消息、相邻同角色合并、丢掉开头 assistant、末尾删掉所有非 assistant 消息。投影后按 `budget = min(0.9 × contextWindow, 190000)` 从最新往回装（`contextWindow` 取**目标模型**的窗口，不再用会话旧窗口），单条文本截到 16000 字符，估算乘 1.3。
 
+历史重放只取最新 `tail` 之后的随问记录；新随问默认带 `tail: true`，因此默认没有更早的随问参与，取消段尾后才重新进入历史。
+
 重试（`retryOf`）时，历史重放额外跳过 `question` 与该次重试相同的记录（`readHistory` 的 `skipQuestion`）：被否掉的旧答案不能再回到 prompt 里把模型锚住。其它记录照常参与重放。
 
-卡片的版本切换是**只读**的：看旧版不写记录、不改 `a`，也不改变这里重放用的当前答案；后续随问仍按记录里的当前答案参与上下文。
+卡片的版本切换是**只读**的：看旧版不写记录、不改 `a`，也不改变这里重放用的当前答案；后续随问仍按记录里的当前答案参与上下文（该记录未被段尾取消时）。
 
 为什么这么保守：随问走独立 `llm` 请求、**不经过压缩管线**，网关按模型**基础窗口**（实测 199999 tokens）拒绝超限请求（`413 side_request_payload_too_large`），而会话报告的窗口可能是 524288。
 
