@@ -88,6 +88,7 @@
 - 版本条在 `versionCount > 1 || versionLabel !== ''` 时出现：单版也是同一条横线 + 居中 `1 / 1 · model · effort`，只是没有四键、没有 `role=group`、没有 aria-live。旧答案正文按需取（`ensureAttempts`），预取一次并去重；失败时点键才在卡片下报「版本读取失败」。切版只动客户端快照，关闭/刷新/adoptWritten 后回到当前；同一次打开卡片内切记录再切回会保留各条的版本选择。
 - 页脚 `重试` 对 `done`/`error` 都出现、流式中隐藏；`rerun()` 只发 `{sessionId, question, retryOf}`，附件由 Host 按记录重放。看着旧版点重试会先把视图跳回当前再清空答案区、显示「正在重新生成…」；成功后 `attempts` 以页面重读为准并跳最新，失败或被新请求取代时恢复切换前那一版。重试期间 `复制`/`附件`/`段尾` 与四键都禁用。
 - 页脚「附件」两种手势：短按 `POST /api/btw.export` 写 `%TEMP%` 并把同一份 markdown 挂进输入框；长按 500ms（或 `Shift+点击`/`Shift+Enter`）在客户端用快照拼 `问题 + 答案 + ## 附件 清单`，`Blob` + `<a download>` 交给浏览器，**不走任何宿主路由**，也不写 `%TEMP%`/不挂输入框。两者都取**正在看的那一版**；非最新版文件名带 `-v<k>`，最新版不带。定时器回调读 `viewRef` 的最新快照，所以流式中的半截答案也能下载；按住 120ms 后出现进度条，移动/滚动/离开取消并吞掉尾随 click。
+- 选区追问：答案区（`.btw-body`）的 `selectionchange`/`pointerup` 在客户端做可见文本投影（克隆选区，去掉 KaTeX 隐藏 MathML、`sr-only`、代码复制按钮，块边界转换行、单元格转 tab），在选区最后一行下方浮出「追问」。点击时 `seedFollowUp` 先检查输入框阶段/附件/已有草稿，再 `setDraft(所选文字)`，延迟一拍的 `input.beginCommand(claimFor({sessionId}), {start:0,end:0,draftRev})` 在开头插入 `/随问` 胶囊与分隔空格；随后 `focus()` 输入框，并在下一拍把 DOM 选区设到输入框末尾（标准 DOM，编辑器会采纳），让下一次输入追加在文字之后。`beginCommand` 失败时回退 `/btw 文字`；DOM 选区设置失败时保留焦点在输入框，用户点一下末尾即可。**无新路由、无 jsonl/settings 字段变化**；source 新增 `matchClaim`，让持久化草稿里的 `/随问` 胶囊刷新后重建（否则会退化为字面文本）。
 
 ## 兼容性
 
