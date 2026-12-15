@@ -4,7 +4,7 @@
 
 ## 前置
 
-- 已装好 DSH（`dsh` 0.3.0-rc.2 验证；0.2.2-rc.5 的既有功能也验证过，但没有主对话选区入口所依赖的公开子槽 `conversation.chat.selection-actions`，旧版只少这个入口），知道 profile 名（常见 `web`），profile 目录在 `~/.dsh/profiles/<profile>/`（Windows：`%USERPROFILE%\.dsh\profiles\<profile>\`）。
+- 已装好 DSH（`dsh` 0.3.0-rc.2 验证；0.2.2-rc.5 的既有功能也验证过，但没有主对话选区入口所依赖的公开子槽 `conversation.chat.selection-actions`，旧版只少这个入口），知道 profile 名（常见 `web`），profile 目录在 `~/.dsh/profiles/<profile>/`（Windows：`%USERPROFILE%\.dsh\profiles\<profile>\`）。选区回填优先调用宿主公开的 `conversation.input.for(...).insertQuote` 生成引用胶囊（0.3.0-rc.2 有）；拿不到或插入被拒时自动退回 `/随问` + 纯文本回填，不会因此装不上或报错。
 - 包已发布到 npm 公共注册表：`@pipefactory/dsh-plugin-btw`（public，`npm view @pipefactory/dsh-plugin-btw version` 可查）。
 - 改代码就用本地绝对路径装（软链，改完即生效）；Git 地址只用于装未发布的提交。
 - npm 安装需要联网；本地路径安装不需要。
