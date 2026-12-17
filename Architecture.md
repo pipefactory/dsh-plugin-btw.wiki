@@ -18,7 +18,7 @@
 
 | 路由 | 方向 | 请求 | 响应 |
 |---|---|---|---|
-| `POST /api/btw.ask` | 客户端 → Host | `{ sessionId, question, provider?, model?, reasoningEffort?, maxTokens?, meta?, attachments?, retryOf? }`；`attachments` 为 `{kind:'image',mediaType,data,name?}` 或 `{kind:'file',receiptId}`；`retryOf` 是目标记录 id，与 `attachments` 互斥 | `text/event-stream`：`model`（可带 `warning`、`attachments: { images, files, items? }`）→ `reasoning`/`delta`/`usage` → `done`（带 `attachments: { images, files }`）或 `error`；附件校验失败时是普通 400 `{ error, code, details }`，不开流。`retryOf` 成功时原地重写该记录的答案，失败不写 |
+| `POST /api/btw.ask` | 客户端 → Host | `{ sessionId, question, provider?, model?, reasoningEffort?, maxTokens?, meta?, attachments?, retryOf?, followUpOf? }`；`attachments` 为 `{kind:'image',mediaType,data,name?}` 或 `{kind:'file',receiptId}`；`retryOf` 是目标记录 id，与 `attachments` 互斥；`followUpOf` 是卡片「追问」种子草稿在真正发出时带上的被追问记录 id，与 `retryOf` 互斥（同发 → 400 `FOLLOWUP_RETRY_CONFLICT`） | `text/event-stream`：`model`（可带 `warning`、`attachments: { images, files, items? }`）→ `reasoning`/`delta`/`usage` → `done`（带 `attachments: { images, files }`）或 `error`；附件校验失败时是普通 400 `{ error, code, details }`，不开流。`retryOf` 成功时原地重写该记录的答案，失败不写。带 `followUpOf` 时：目标不存在 → 404 `FOLLOWUP_NOT_FOUND`；目标到最新一条的段尾写入失败 → 500 `FOLLOWUP_TAIL_FAILED`（均不开流不改文件）；成功则在开流前把目标到最新一条的 `tail` 清成显式 `false`，新记录写 `tail:false` |
 | `GET /api/btw.settings` | 客户端 → Host | — | `{ v, mode, provider?, model?, reasoningEffort? }` |
 | `POST /api/btw.settings` | 客户端 → Host | `{ mode: 'follow' }` 或 `{ mode: 'model', provider, model, reasoningEffort? }` | 保存后的设置；400 带 `{ error, code }` |
 | `GET /api/btw.models?sessionId=` | 客户端 → Host | `sessionId` 可选 | `{ groups, failures, session, fallback }`，模型条目带 `reasoning.efforts/defaultEffort` 与 `imageInput` |
@@ -32,10 +32,10 @@
 ## 存储
 
 - 路径：`%DSH_HOME%/storages/btw/<sessionId>.jsonl`；`sessionId` 需匹配 `/^[A-Za-z0-9._:-]{1,200}$/`。
-- 一行一条记录，`v: 1`，字段 `{ at, question, answer, error, provider, model, effort, seq, anchor, id, tail, attachments?, attempts? }`；`attachments` 是 0.6.0 起的可选摘要 `[{ kind, name, bytes, mediaType?, width?, height?, attachmentId? }]`，只描述「挂了什么」，0.8.0 起多一个 durable `attachmentId` 供重试重放，不含正文与字节，旧行读出来为空。`attempts` 是 0.8.0 起的可选数组 `[{ a, error, provider, model, effort }]`（最旧在前、最多 5 条），记录原地重试覆盖掉的旧答案；不含时间戳，旧行读出为空。
-- 新随问追加（`appendRecord`）；原地重试（`replaceRecord`）与段尾（`setTail`）整文件重写，都走 temp + rename，并在同一会话的写队列里串行；坏行跳过。
-- `readPage` 给 `{ records, hasOlder, total }`（`limit` 默认 200、上限 1000）；发给浏览器前把 `attempts` 折成 `attemptCount`（份数），旧答案正文不随页面走。需要某一版的正文时，卡片按记录 id 调 `POST /api/btw.attempts`，只取这一条。
-- 段尾是记录自己的 `tail: true`，不是独立位置表——追加新记录不会让标记错位。新随问由宿主在 `appendRecord` 时默认写入 `true`，所以默认每条随问独立；取消某条的 `tail`（且它后面没有别的段尾）后，后续提问重新带上它。
+- 一行一条记录，`v: 1`，字段 `{ at, question, answer, error, provider, model, effort, seq, anchor, id, tail, attachments?, attempts? }`；`attachments` 是 0.6.0 起的可选摘要 `[{ kind, name, bytes, mediaType?, width?, height?, attachmentId? }]`，只描述「挂了什么」，0.8.0 起多一个 durable `attachmentId` 供重试重放，不含正文与字节，旧行读出来为空。`attempts` 是 0.8.0 起的可选数组 `[{ a, error, provider, model, effort }]`（最旧在前、最多 5 条），记录原地重试覆盖掉的旧答案；不含时间戳，旧行读出为空。`tail` 自追问链起对新记录显式写 `true|false`；升级前没有该字段的旧行在整文件重写时仍保持无字段（store 内部用 `tailDeclared` 区分，发给浏览器的记录会剥掉该内部字段）。
+- 新随问追加（`appendRecord`）；原地重试（`replaceRecord`）、段尾（`setTail`）与追问开链（`openFollowUp`）整文件重写，都走 temp + rename，并在同一会话的写队列里串行；坏行跳过。
+- `readPage` 给 `{ records, hasOlder, total }`（`limit` 默认 200、上限 1000）；发给浏览器前把 `attempts` 折成 `attemptCount`（份数）并剥掉内部 `tailDeclared`，旧答案正文不随页面走。需要某一版的正文时，卡片按记录 id 调 `POST /api/btw.attempts`，只取这一条。
+- 段尾是记录自己的 `tail` 布尔，不是独立位置表——追加新记录不会让标记错位。链是否开着只看最新一条是否显式 `tail:false`：`appendRecord` 在独占队列里读当前文件，按此派生新记录的显式 `tail`（链开 → `false`，否则 `true`），成功/失败/半截同一规则；`setTail` 也写显式布尔，所以手动取消最新一条段尾同样开链。`openFollowUp(sessionId, id)` 把目标记录到最新一条设成显式 `tail:false`（目标之前的不动）。升级前没有 `tail` 字段的旧记录不回填、视作链已关，不能让下一问自动入链；重试覆盖保留原 `tail`。
 - 随问默认设置是**独立文件** `%DSH_HOME%/storages/btw/settings.json`，全局一份，`v: 1`；`{"mode":"follow"}` 或 `{"mode":"model","provider","model","reasoningEffort"?}`。不能并入 jsonl：`setTail` 会按 normalized records 重写整个文件，没有 `q` 的行会被丢掉。
 
 ## 模型解析顺序
@@ -55,7 +55,7 @@
 
 `ctx.sessions.get(sessionId).deriveMessages()` 拿到派生消息后做**投影**：只留可见文字、`tool` 结果转 user 文本、丢弃空消息、相邻同角色合并、丢掉开头 assistant、末尾删掉所有非 assistant 消息。投影后按 `budget = min(0.9 × contextWindow, 190000)` 从最新往回装（`contextWindow` 取**目标模型**的窗口，不再用会话旧窗口），单条文本截到 16000 字符，估算乘 1.3。
 
-历史重放只取最新 `tail` 之后的随问记录；新随问默认带 `tail: true`，因此默认没有更早的随问参与，取消段尾后才重新进入历史。
+历史重放只取最新 `tail: true` 之后的随问记录。新随问在链关时默认显式 `tail: true`，因此默认没有更早的随问参与；取消最新一条段尾（显式 `false`）或卡片「追问」真正发出时链打开，之后新写的记录也保持 `tail:false` 连续参与，直到手动把某条标回 `tail:true`。带 `followUpOf` 的请求先用 prospective 行（目标到最新一条视作非段尾）算历史与 token 预算——预算超限或目标不存在时尚未落盘、直接返回错误；提交 `openFollowUp` 成功后再用返回的行重建历史并重算预算后开流；`meta:true` 只按 prospective 行报告、不写盘。追问时宿主先做完 payload/模型/附件等校验，任何前置拒绝都不触碰段尾。
 
 重试（`retryOf`）时，历史重放额外跳过 `question` 与该次重试相同的记录（`readHistory` 的 `skipQuestion`）：被否掉的旧答案不能再回到 prompt 里把模型锚住。其它记录照常参与重放。
 
